@@ -23,6 +23,48 @@ export type UserSettings = {
   dashboard_layouts?: Record<string, DashboardLayoutSettings>
 }
 
+/** One camera of an instance as sent by `notify_webcam_streams`. */
+export type WebcamStream = {
+  camera_id: string
+  name: string
+  viewer_url: string
+  whep_url: string
+  /** Read-only RTSP URL (OBS media source, VLC); works while active. */
+  rtsp_url: string
+  active: boolean
+}
+
+/** MediaMTX endpoints the cloud backend hands out (from `notify_webcam_streams`). */
+export type WebcamServer = {
+  srt: string
+  whep: string
+  rtsp: string
+}
+
+function parseWebcamServer(value: any): WebcamServer | null {
+  if (!value || typeof value !== 'object') return null
+  const field = (key: string) => (typeof value[key] === 'string' ? value[key] : '')
+  return { srt: field('srt'), whep: field('whep'), rtsp: field('rtsp') }
+}
+
+function parseWebcamStreams(value: unknown): WebcamStream[] {
+  if (!Array.isArray(value)) return []
+  const streams: WebcamStream[] = []
+  for (const item of value) {
+    const cameraId = typeof item?.camera_id === 'string' ? item.camera_id : ''
+    if (!cameraId) continue
+    streams.push({
+      camera_id: cameraId,
+      name: typeof item?.name === 'string' ? item.name : '',
+      viewer_url: typeof item?.viewer_url === 'string' ? item.viewer_url : '',
+      whep_url: typeof item?.whep_url === 'string' ? item.whep_url : '',
+      rtsp_url: typeof item?.rtsp_url === 'string' ? item.rtsp_url : '',
+      active: Boolean(item?.active),
+    })
+  }
+  return streams
+}
+
 export type KofiSettings = {
   streamer_id: string
   webhook_url?: string
@@ -634,6 +676,9 @@ export const useAppStore = defineStore('app', {
     dashboardActionResults: {} as Record<string, Record<string, any>>,
     userSettings: null as UserSettings | null,
     kofiSettings: {} as Record<string, KofiSettings>,
+    /** All cameras per instance id; missing until the first `notify_webcam_streams`. */
+    webcamStreams: {} as Record<string, WebcamStream[]>,
+    webcamServers: {} as Record<string, WebcamServer | null>,
     registration: null as StreamDingRegistration | null,
     registrationNotice: null as 'completed' | 'expired' | 'failed' | null,
     userSocketConnected: false,
@@ -793,6 +838,8 @@ export const useAppStore = defineStore('app', {
       this.instances = this.instances.filter(candidate => instanceKey(candidate) !== instanceId)
       delete this.dashboards[instanceId]
       delete this.dashboardActionResults[instanceId]
+      delete this.webcamStreams[instanceId]
+      delete this.webcamServers[instanceId]
       this.disconnectInstanceSocket(instanceId)
       if (this.activeDashboardId === instanceId) this.activeDashboardId = null
     },
@@ -1086,6 +1133,12 @@ export const useAppStore = defineStore('app', {
         return
       }
 
+      if (type === 'notify_webcam_streams') {
+        this.webcamStreams[instanceId] = parseWebcamStreams(message?.streams)
+        this.webcamServers[instanceId] = parseWebcamServer(message?.server)
+        return
+      }
+
       if (type === 'notify_dashboard_action_result') {
         // Action metadata lives on the outer envelope while the actual local-method
         // result lives in `data`. Do not use messagePayload() alone here because it
@@ -1342,6 +1395,8 @@ export const useAppStore = defineStore('app', {
             this.instances = this.instances.filter(instance => instanceKey(instance) !== instanceId)
             delete this.dashboards[instanceId]
       delete this.dashboardActionResults[instanceId]
+      delete this.webcamStreams[instanceId]
+      delete this.webcamServers[instanceId]
             this.disconnectInstanceSocket(instanceId)
             if (this.activeDashboardId === instanceId) this.activeDashboardId = null
             return
@@ -1353,6 +1408,8 @@ export const useAppStore = defineStore('app', {
             this.instances = this.instances.filter(instance => instanceKey(instance) !== instanceId)
             delete this.dashboards[instanceId]
       delete this.dashboardActionResults[instanceId]
+      delete this.webcamStreams[instanceId]
+      delete this.webcamServers[instanceId]
             this.disconnectInstanceSocket(instanceId)
             if (this.activeDashboardId === instanceId) this.activeDashboardId = null
             return

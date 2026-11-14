@@ -13,6 +13,7 @@
 
     <template #actions>
       <v-btn
+        v-if="activeTab === 'dashboard'"
         :prepend-icon="editLayout ? 'mdi-check' : 'mdi-view-dashboard-edit-outline'"
         :color="editLayout ? 'primary' : undefined"
         :variant="editLayout ? 'flat' : 'tonal'"
@@ -54,7 +55,31 @@
       </v-alert>
     </v-expand-transition>
 
-    <template v-if="instance">
+    <v-tabs
+      v-if="instance"
+      :model-value="activeTab"
+      color="primary"
+      density="comfortable"
+      class="instance-tabs mb-4"
+    >
+      <v-tab value="dashboard" prepend-icon="mdi-view-dashboard-outline" :to="{ name: 'instance', params: { id } }" exact>
+        {{ t('instance.tabs.dashboard') }}
+      </v-tab>
+      <v-tab value="webcams" prepend-icon="mdi-webcam" :to="{ name: 'instance-webcams', params: { id } }">
+        {{ t('instance.tabs.webcams') }}
+        <v-badge
+          v-if="liveWebcamCount"
+          :content="liveWebcamCount"
+          color="error"
+          inline
+          class="ms-1"
+        />
+      </v-tab>
+    </v-tabs>
+
+    <InstanceWebcams v-if="instance && activeTab === 'webcams'" :instance-id="id" />
+
+    <template v-if="instance && activeTab === 'dashboard'">
       <div
         v-if="visibleSections.length || editLayout"
         ref="dashboardBoard"
@@ -341,6 +366,7 @@ import AudioCard from '@/components/dashboard/AudioCard.vue'
 import YoloboxCard from '@/components/dashboard/YoloboxCard.vue'
 import TwitchUsersCard from '@/components/dashboard/TwitchUsersCard.vue'
 import SongRequestsCard from '@/components/dashboard/SongRequestsCard.vue'
+import InstanceWebcams from '@/components/webcam/InstanceWebcams.vue'
 import { dashboardSections, instanceIsOwner, instanceKey, type DashboardLayoutItem, type DashboardSectionName, useAppStore } from '@/stores/app'
 import { useI18n } from '@/i18n'
 
@@ -350,6 +376,9 @@ const { t } = useI18n()
 const id = computed(() => String(route.params.id ?? ''))
 
 const instance = computed(() => store.instances.find((v:any) => instanceKey(v) === id.value))
+type InstanceTab = 'dashboard' | 'webcams'
+const activeTab = computed<InstanceTab>(() => route.meta.instanceTab === 'webcams' ? 'webcams' : 'dashboard')
+const liveWebcamCount = computed(() => (store.webcamStreams[id.value] ?? []).filter(stream => stream.active).length)
 const dashboard = computed<any>(() => store.dashboards[id.value] ?? {})
 const sectionIcons = {music:'mdi-music',giveaway:'mdi-gift-outline',interactions:'mdi-timer-sand',auto_macros:'mdi-robot-outline',macros:'mdi-gesture-tap-button',channel_points:'mdi-star-circle-outline',rotating_scene:'mdi-camera-switch-outline',audio:'mdi-volume-high',obs:'mdi-video-outline',yolobox:'mdi-monitor-eye',twitch_users:'mdi-twitch',song_requests:'mdi-playlist-music'} as Record<DashboardSectionName,string>
 type DashboardCard = {
@@ -398,6 +427,7 @@ const bootup = computed<any>(() => sectionData('bootup') ?? null)
 // While the local backend boots, the dashboard is read-only (no inputs).
 const isBooting = computed(() => online.value && bootup.value?.ready === false)
 watch(isBooting, (booting) => { if (booting) editLayout.value = false })
+watch(activeTab, (tab) => { if (tab !== 'dashboard') editLayout.value = false })
 const bootupStep = computed(() => Math.max(0, Number(bootup.value?.step ?? 0)))
 const bootupTotal = computed(() => Math.max(0, Number(bootup.value?.total ?? 0)))
 const bootupPercent = computed(() => getBootupPercent(bootup.value))

@@ -1,5 +1,8 @@
 <template>
-  <v-app>
+  <v-app v-if="route.meta.standalone">
+    <router-view />
+  </v-app>
+  <v-app v-else>
     <Navigation v-if="store.authenticated" />
     <v-main :class="{ 'with-nav': store.authenticated }">
       <div v-if="!store.bootstrapped" class="fill-screen-center">
@@ -22,12 +25,14 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import Navigation from '@/components/Navigation.vue'
 import RegistrationDialog from '@/components/RegistrationDialog.vue'
 import { useAppStore } from '@/stores/app'
 import { useI18n } from '@/i18n'
 
 const store = useAppStore()
+const route = useRoute()
 const { t } = useI18n()
 
 const showError = computed({

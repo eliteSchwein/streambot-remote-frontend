@@ -72,7 +72,7 @@ const { mdAndUp } = useDisplay()
 const { t } = useI18n()
 
 const isInstanceDashboard = computed(() =>
-  /^\/instances\/[^/]+(?:\/)?$/.test(route.path)
+  /^\/instances\/[^/]+(?:\/webcams)?\/?$/.test(route.path)
 )
 
 const drawerRail = computed(() =>

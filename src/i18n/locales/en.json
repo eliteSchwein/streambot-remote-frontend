@@ -187,6 +187,10 @@
         "loading_web_content": "Loading web content…",
         "loading_tts_voices": "Loading TTS voices…"
       }
+    },
+    "tabs": {
+      "dashboard": "Dashboard",
+      "webcams": "Webcams"
     }
   },
   "sections": {
@@ -284,5 +288,30 @@
     "minutes": "Minutes",
     "hours": "Hours",
     "days": "Days"
+  },
+  "webcam": {
+    "live": "Live",
+    "offline": "Offline",
+    "offlinePreview": "Camera is not streaming",
+    "emptyTitle": "No webcams yet",
+    "emptyHint": "Cameras appear here once this StreamDing instance streams a webcam for the first time. Each camera keeps its viewer link.",
+    "viewerUrl": "Viewer link",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "copyError": "Could not copy the viewer link.",
+    "open": "Open viewer",
+    "rtspUrl": "RTSP link",
+    "rtspHint": "For OBS (Media Source) or VLC. Read only, works while the camera is live.",
+    "serverTitle": "Stream server:"
+  },
+  "live": {
+    "title": "Live stream",
+    "offline": "Stream offline / not available",
+    "offlineHint": "This page checks again automatically.",
+    "connecting": "Connecting…",
+    "unmute": "Unmute",
+    "mute": "Mute",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen"
   }
 }
