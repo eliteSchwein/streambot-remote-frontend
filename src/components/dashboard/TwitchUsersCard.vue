@@ -89,6 +89,7 @@
           </div>
 
           <v-progress-linear v-if="lookupPending" indeterminate rounded class="my-4" />
+          <v-alert v-if="lookupError" type="warning" variant="tonal" density="compact" class="my-4" :text="lookupError" />
 
           <div class="twitch-user-dialog__details">
             <div v-if="selectedUser.id" class="twitch-user-dialog__detail">
@@ -192,6 +193,7 @@ const userDialog = ref(false)
 const selectedUser = ref<any>(null)
 const selectedRole = ref('')
 const lookupPending = ref(false)
+const lookupError = ref('')
 const lookupTarget = ref('')
 const timeoutValue = ref(10)
 const timeoutUnit = ref<'seconds' | 'minutes' | 'hours' | 'days'>('minutes')
@@ -251,6 +253,10 @@ watch(() => props.userInfoResult, (result) => {
   if (target && resultLogin && target !== resultLogin && target !== resultId) return
 
   lookupPending.value = false
+  if (payload?.error) {
+    lookupError.value = String(typeof payload.error === 'string' ? payload.error : (payload.message ?? 'lookup failed'))
+    return
+  }
   if (payload && typeof payload === 'object' && (payload.id || payload.login || payload.display_name)) {
     selectedUser.value = { ...(selectedUser.value ?? {}), ...payload }
     selectedRole.value = roleForUser(payload) || selectedRole.value || 'normal'
@@ -317,6 +323,7 @@ function requestUserInfo(value: string) {
   const user = value.trim()
   if (!user) return
   lookupTarget.value = user
+  lookupError.value = ''
   lookupPending.value = true
   emit('command', 'twitch_user_info', { user })
 }

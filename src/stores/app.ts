@@ -1160,7 +1160,10 @@ export const useAppStore = defineStore('app', {
           this.dashboardActionResults[instanceId] = currentResults
         }
         if (message?.success === false || payload?.success === false || message?.error || payload?.error) {
-          this.error = String(message?.error ?? payload?.error ?? 'Dashboard action failed')
+          // Results like {error: true, message: '...'} must not show up as "true".
+          const text = [message?.error, payload?.error, message?.message, payload?.message]
+            .find(value => typeof value === 'string' && value.trim())
+          this.error = String(text ?? 'Dashboard action failed')
         }
         return
       }
