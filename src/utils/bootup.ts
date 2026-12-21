@@ -1,27 +1,27 @@
-// Boot progress (notify_bootup_stage) of a local Streambot backend.
-
-export type BootupState = {
-  stage?: string
-  ready?: boolean
-  step?: number
-  total?: number
+export type StartupStatus = {
+  ready: boolean
+  dashboard_ready: boolean
+  components: { id: string; state: 'pending' | 'loading' | 'ready' | 'failed'; duration_ms?: number }[]
 }
 
-export function isBooting(bootup: BootupState | null | undefined): boolean {
-  return Boolean(bootup) && bootup?.ready === false
+const startupComponentByCard: Record<string, string> = {
+  music: 'music_player',
+  song_requests: 'music_player',
+  giveaway: 'schedulers',
+  interactions: 'schedulers',
+  auto_macros: 'auto_macros',
+  macros: 'macros',
+  channel_points: 'twitch',
+  rotating_scene: 'auto_macros',
+  audio: 'audio',
+  obs: 'obs',
+  yolobox: 'yolobox',
+  twitch_users: 'twitch',
 }
 
-export function bootupPercent(bootup: BootupState | null | undefined): number {
-  const step = Math.max(0, Number(bootup?.step ?? 0))
-  const total = Math.max(0, Number(bootup?.total ?? 0))
-  return total > 0 ? Math.min(100, (100 / total) * step) : 0
-}
-
-/** Translated stage name, falling back to a readable version of the id. */
-export function bootupStageLabel(t: (key: string) => string, bootup: BootupState | null | undefined): string {
-  const stage = String(bootup?.stage ?? 'unknown').trim() || 'unknown'
-  const key = `instance.bootup.stages.${stage}`
-  const label = String(t(key))
-  if (label && label !== key) return label
-  return stage.replace(/[_-]+/g, ' ').replace(/^\w/, c => c.toUpperCase())
+export function startupCardLoading(status: StartupStatus | null, section: string, legacyBooting: boolean): boolean {
+  if (!status) return legacyBooting
+  if (!status.ready && status.dashboard_ready === false) return true
+  const component = status.components.find(entry => entry.id === startupComponentByCard[section])
+  return component ? component.state !== 'ready' : !status.ready
 }

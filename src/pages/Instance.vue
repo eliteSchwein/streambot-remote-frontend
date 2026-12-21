@@ -17,7 +17,6 @@
         :prepend-icon="editLayout ? 'mdi-check' : 'mdi-view-dashboard-edit-outline'"
         :color="editLayout ? 'primary' : undefined"
         :variant="editLayout ? 'flat' : 'tonal'"
-        :disabled="isBooting"
         @click="editLayout = !editLayout"
       >
         {{ editLayout ? t('instance.finishEditing') : t('instance.editDashboard') }}
@@ -26,34 +25,6 @@
     </template>
 
     <v-alert v-if="!instance" type="warning" variant="tonal" class="mb-4">{{ t('instance.unavailable') }}</v-alert>
-
-    <!-- Boot progress of the local backend while it is starting. -->
-    <v-expand-transition>
-      <v-alert
-        v-if="instance && isBooting"
-        type="info"
-        variant="tonal"
-        icon="mdi-rocket-launch-outline"
-        class="mb-4"
-      >
-        <div class="d-flex align-center flex-wrap ga-2">
-          <strong>{{ t('instance.bootup.title') }}</strong>
-          <span>· {{ bootupStageLabel }}</span>
-          <v-spacer />
-          <span v-if="bootupTotal > 0" class="text-caption text-medium-emphasis">
-            {{ t('instance.bootup.step', { step: bootupStep, total: bootupTotal }) }}
-          </span>
-        </div>
-        <v-progress-linear
-          :model-value="bootupPercent"
-          :indeterminate="bootupTotal === 0"
-          color="primary"
-          height="6"
-          rounded
-          class="mt-2"
-        />
-      </v-alert>
-    </v-expand-transition>
 
     <v-tabs
       v-if="instance"
@@ -84,10 +55,8 @@
         v-if="visibleSections.length || editLayout"
         ref="dashboardBoard"
         class="dashboard-board"
-        :class="{ 'dashboard-board--editing': editLayout, 'dashboard-board--booting': isBooting }"
+        :class="{ 'dashboard-board--editing': editLayout }"
         :style="{ '--dashboard-columns': dashboardColumnCount }"
-        :inert="isBooting || undefined"
-        :aria-busy="isBooting || undefined"
       >
         <div
           v-for="(column, columnIndex) in dashboardColumns"
@@ -150,9 +119,11 @@
             <v-card
               rounded="xl"
               class="dashboard-card"
+              :aria-busy="cardLoading(section.key) || undefined"
               :class="{ 'dashboard-card--editing': editLayout, 'dashboard-card--dragging': draggedSection === section.id }"
             >
           <v-card-title
+            v-if="section.key !== 'music' || editLayout || cardLoading(section.key)"
             class="dashboard-card__title"
             :class="{ 'dashboard-card__title--draggable': editLayout }"
             :draggable="editLayout"
@@ -160,95 +131,100 @@
             @dragend="onDragEnd"
           >
             <div class="d-flex align-center ga-2 min-w-0">
-              <v-icon>{{ section.icon }}</v-icon>
-              <span class="text-truncate">{{ section.key === 'obs' ? obsCardTitle(section) : t(`sections.${section.key}`) }}</span>
-              <v-chip v-if="section.key === 'obs' && obsConnectionFor(section)" size="x-small" variant="tonal" prepend-icon="mdi-connection">{{ obsConnectionFor(section) }}</v-chip>
+              <v-progress-circular v-if="cardLoading(section.key)" indeterminate color="primary" size="20" width="2" />
+              <v-icon v-else>{{ section.icon }}</v-icon>
+              <span class="text-truncate">{{ cardLoading(section.key) ? t('instance.bootup.card', { title: sectionTitle(section) }) : sectionTitle(section) }}</span>
+              <v-chip v-if="!cardLoading(section.key) && section.key === 'obs' && obsConnectionFor(section)" size="x-small" variant="tonal" prepend-icon="mdi-connection">{{ obsConnectionFor(section) }}</v-chip>
             </div>
             <v-spacer />
             <div v-if="editLayout" class="dashboard-card__edit-actions">
-              <v-btn v-if="section.key === 'macros'" icon="mdi-tune-variant" size="x-small" variant="text" :title="t('instance.selectMacros')" @click.stop="openMacroSelector(section)" />
+              <v-btn v-if="section.key === 'macros'" :disabled="cardLoading('macros')" icon="mdi-tune-variant" size="x-small" variant="text" :title="t('instance.selectMacros')" @click.stop="openMacroSelector(section)" />
               <v-icon class="dashboard-drag-handle" :title="t('instance.moveCard')">mdi-drag</v-icon>
               <v-btn icon="mdi-close" size="x-small" variant="text" :title="t('instance.removeCard')" @click.stop="hideSection(section.id)" />
             </div>
           </v-card-title>
             <v-card-text
+              v-if="!cardLoading(section.key) || (section.key !== 'interactions' && section.key !== 'auto_macros')"
+              :key="cardLoading(section.key) ? 'loading' : 'ready'"
               :class="{ 'dashboard-card__content--offline': !online }"
-              :inert="!online || undefined"
-              :aria-disabled="!online ? 'true' : undefined"
+              :inert="!online || cardLoading(section.key) || undefined"
+              :aria-disabled="!online || cardLoading(section.key) || undefined"
             >
-              <template v-if="section.key === 'music'">
-                <MusicCard :music="music" @command="(method,params)=>command(method,params,'music')" />
-              </template>
+              <v-defaults-provider :disabled="!cardLoading(section.key)" :defaults="loadingControlDefaults">
+                <template v-if="section.key === 'music'">
+                  <MusicCard :music="music" @command="(method,params)=>command(method,params,'music')" />
+                </template>
 
-              <template v-else-if="section.key === 'giveaway'">
-                <GiveawayCard :giveaway="giveaway" />
-              </template>
+                <template v-else-if="section.key === 'giveaway'">
+                  <GiveawayCard :giveaway="giveaway" />
+                </template>
 
-              <template v-else-if="section.key === 'interactions'">
-                <InteractionsCard :items="interactionItems" @command="(method,params)=>command(method,params,'interactions')" />
-              </template>
+                <template v-else-if="section.key === 'interactions'">
+                  <InteractionsCard :items="interactionItems" @command="(method,params)=>command(method,params,'interactions')" />
+                </template>
 
-              <template v-else-if="section.key === 'auto_macros'">
-                <AutoMacrosCard :items="autoMacroItems" @command="(method,params)=>command(method,params,'auto_macros')" />
-              </template>
+                <template v-else-if="section.key === 'auto_macros'">
+                  <AutoMacrosCard :items="autoMacroItems" @command="(method,params)=>command(method,params,'auto_macros')" />
+                </template>
 
-              <template v-else-if="section.key === 'macros'">
-                <MacrosCard :items="filteredMacroItems(section)" :edit-layout="editLayout" @command="(method,params)=>command(method,params,'macros')" />
-              </template>
+                <template v-else-if="section.key === 'macros'">
+                  <MacrosCard :items="filteredMacroItems(section)" :edit-layout="editLayout" @command="(method,params)=>command(method,params,'macros')" />
+                </template>
 
-              <template v-else-if="section.key === 'channel_points'">
-                <ChannelPointsCard :items="channelPointItems" @command="(method,params)=>command(method,params,'channel_points')" />
-              </template>
+                <template v-else-if="section.key === 'channel_points'">
+                  <ChannelPointsCard :items="channelPointItems" @command="(method,params)=>command(method,params,'channel_points')" />
+                </template>
 
-              <template v-else-if="section.key === 'rotating_scene'">
-                <RotatingSceneCard :rotating-scene="rotatingScene" :items="rotatingSceneItems" @command="(method,params)=>command(method,params,'rotating_scene')" />
-              </template>
+                <template v-else-if="section.key === 'rotating_scene'">
+                  <RotatingSceneCard :rotating-scene="rotatingScene" :items="rotatingSceneItems" @command="(method,params)=>command(method,params,'rotating_scene')" />
+                </template>
 
-              <template v-else-if="section.key === 'audio'">
-                <AudioCard :audio="sectionData('audio') ?? {}" @command="(method,params)=>command(method,params,'audio')" @method="(method,params)=>nativeMethod(method,params,'audio')" />
-              </template>
+                <template v-else-if="section.key === 'audio'">
+                  <AudioCard :audio="sectionData('audio') ?? {}" @command="(method,params)=>command(method,params,'audio')" @method="(method,params)=>nativeMethod(method,params,'audio')" />
+                </template>
 
-              <template v-else-if="section.key === 'obs'">
-                <ObsAudioMixerCard
-                  v-if="obsPanelFor(section) === 'audio'"
-                  :obs="sectionData('obs') ?? {}"
-                  :connection="obsConnectionFor(section)"
-                  :connection-options="obsConnectionOptions(section)"
-                  :edit-layout="editLayout"
-                  @update:connection="(value)=>setObsConnection(section, value)"
-                  @command="(method,params)=>command(method,params,'obs')"
-                />
-                <ObsScenesCard
-                  v-else
-                  :obs="sectionData('obs') ?? {}"
-                  :connection="obsConnectionFor(section)"
-                  :connection-options="obsConnectionOptions(section)"
-                  :edit-layout="editLayout"
-                  @update:connection="(value)=>setObsConnection(section, value)"
-                  @command="(method,params)=>command(method,params,'obs')"
-                />
-              </template>
+                <template v-else-if="section.key === 'obs'">
+                  <ObsAudioMixerCard
+                    v-if="obsPanelFor(section) === 'audio'"
+                    :obs="sectionData('obs') ?? {}"
+                    :connection="obsConnectionFor(section)"
+                    :connection-options="obsConnectionOptions(section)"
+                    :edit-layout="editLayout"
+                    @update:connection="(value)=>setObsConnection(section, value)"
+                    @command="(method,params)=>command(method,params,'obs')"
+                  />
+                  <ObsScenesCard
+                    v-else
+                    :obs="sectionData('obs') ?? {}"
+                    :connection="obsConnectionFor(section)"
+                    :connection-options="obsConnectionOptions(section)"
+                    :edit-layout="editLayout"
+                    @update:connection="(value)=>setObsConnection(section, value)"
+                    @command="(method,params)=>command(method,params,'obs')"
+                  />
+                </template>
 
-              <template v-else-if="section.key === 'yolobox'">
-                <YoloboxCard :yolobox="yolobox" @command="(method,params)=>command(method,params,'yolobox')" />
-              </template>
+                <template v-else-if="section.key === 'yolobox'">
+                  <YoloboxCard :yolobox="yolobox" @command="(method,params)=>command(method,params,'yolobox')" />
+                </template>
 
-              <template v-else-if="section.key === 'twitch_users'">
-                <TwitchUsersCard
-                  :user-list="twitchUsers"
-                  :user-info-result="twitchUserInfoResult"
-                  :viewer-is-owner="viewerIsOwner"
-                  @command="(method,params)=>nativeMethod(method,params,'twitch_users')"
-                />
-              </template>
+                <template v-else-if="section.key === 'twitch_users'">
+                  <TwitchUsersCard
+                    :user-list="twitchUsers"
+                    :user-info-result="twitchUserInfoResult"
+                    :viewer-is-owner="viewerIsOwner"
+                    @command="(method,params)=>nativeMethod(method,params,'twitch_users')"
+                  />
+                </template>
 
-              <template v-else-if="section.key === 'song_requests'">
-                <SongRequestsCard
-                  :state="songRequests"
-                  @remove="(params)=>command('music_song_request_remove',params,'music')"
-                />
-              </template>
+                <template v-else-if="section.key === 'song_requests'">
+                  <SongRequestsCard
+                    :state="songRequests"
+                    @remove="(params)=>command('music_song_request_remove',params,'music')"
+                  />
+                </template>
 
+              </v-defaults-provider>
             </v-card-text>
             </v-card>
           </template>
@@ -350,7 +326,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { bootupPercent as getBootupPercent, bootupStageLabel as getBootupStageLabel } from '@/utils/bootup'
+import { startupCardLoading, type StartupStatus } from '@/utils/bootup'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import PageShell from '@/components/PageShell.vue'
 import ObsScenesCard from '@/components/dashboard/ObsScenesCard.vue'
@@ -422,16 +398,26 @@ const hiddenSections = computed(() => dashboardLayout.value.filter(section => se
 const instanceName = computed(() => instance.value?.name ?? instance.value?.hostname ?? instance.value?.display_name ?? `${t('common.instance')} ${id.value}`)
 const online = computed(() => Boolean(instance.value?.online ?? instance.value?.connected ?? instance.value?.is_connected))
 
-// Boot progress (notify_bootup_stage) of the local backend.
-const bootup = computed<any>(() => sectionData('bootup') ?? null)
-// While the local backend boots, the dashboard is read-only (no inputs).
-const isBooting = computed(() => online.value && bootup.value?.ready === false)
-watch(isBooting, (booting) => { if (booting) editLayout.value = false })
+const startup = computed<StartupStatus | null>(() => dashboard.value.startup ?? instance.value?.startup ?? null)
+const legacyBooting = computed(() => (dashboard.value.bootup ?? instance.value?.bootup)?.ready === false)
+const loadingControlDefaults = {
+  VBtn: { disabled: true },
+  VSelect: { disabled: true },
+  VSlider: { disabled: true },
+  VSwitch: { disabled: true },
+  VTextField: { disabled: true },
+}
+
+function cardLoading(section: DashboardSectionName): boolean {
+  return online.value && startupCardLoading(startup.value, section, legacyBooting.value)
+}
+
+function sectionTitle(section: DashboardCard): string {
+  return section.key === 'obs' ? obsCardTitle(section) : t('sections.' + section.key)
+}
+
+watch(() => cardLoading('macros'), (loading) => { if (loading) macroSelectorOpen.value = false })
 watch(activeTab, (tab) => { if (tab !== 'dashboard') editLayout.value = false })
-const bootupStep = computed(() => Math.max(0, Number(bootup.value?.step ?? 0)))
-const bootupTotal = computed(() => Math.max(0, Number(bootup.value?.total ?? 0)))
-const bootupPercent = computed(() => getBootupPercent(bootup.value))
-const bootupStageLabel = computed(() => getBootupStageLabel(t, bootup.value))
 const viewerIsOwner = computed(() => instanceIsOwner(instance.value, store.me))
 const music = computed<any>(() => sectionData('music') ?? {})
 const giveaway = computed<any>(() => sectionData('giveaway') ?? {})
@@ -562,7 +548,7 @@ const songRequests = computed<any>(() => {
   }
 })
 const twitchUserInfoResult = computed<any>(() => store.dashboardActionResults[id.value]?.twitch_user_info ?? store.dashboardActionResults[id.value]?.['twitch.user_info'] ?? null)
-function sectionData(section: DashboardSectionName){ return dashboard.value?.[section] }
+function sectionData(section: DashboardSectionName){ return cardLoading(section) ? undefined : dashboard.value?.[section] }
 function toArray(value:any):any[]{ return Array.isArray(value) ? value : [] }
 function objectValues(value:any):any[]{ return value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value).map(([key, entry]:any) => ({ id:key, ...(entry ?? {}) })) : toArray(value) }
 function itemLabel(item:any){ return String(item?.label ?? item?.name ?? item?.title ?? item?.display_name ?? item?.sceneName ?? item?.id ?? t('common.item')) }
@@ -696,6 +682,7 @@ function layoutItem(sectionOrId:any){
     ?? dashboardLayout.value.find(item => item.key === value)
 }
 function openMacroSelector(section:any){
+  if (cardLoading('macros')) return
   macroSelectorSection.value = section
   macroDraft.value = [...macroSelection(section)]
   macroSearch.value = ''
@@ -908,11 +895,11 @@ watch(id, (newId, oldId) => {
 watch(() => store.userSettings?.dashboard_layouts?.[id.value], () => loadDashboardLayout(), { deep: true })
 
 async function command(method:string, params:any={}, section?:DashboardSectionName){
-  if (!online.value || isBooting.value) return
+  if (!online.value || (section && cardLoading(section))) return
   try{ await store.streamdingCommand(id.value,method,params,section) } catch(e:any){ store.error=e?.message ?? t('instance.actionError') }
 }
 async function nativeMethod(method:string, params:any={}, section?:DashboardSectionName){
-  if (!online.value || isBooting.value) return
+  if (!online.value || (section && cardLoading(section))) return
   try{ await store.streamdingMethod(id.value,method,params,section) } catch(e:any){ store.error=e?.message ?? t('instance.actionError') }
 }
 function updateDashboardColumns(){
