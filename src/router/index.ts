@@ -6,6 +6,7 @@ import Instances from '@/pages/Instances.vue'
 import Instance from '@/pages/Instance.vue'
 import Settings from '@/pages/Settings.vue'
 import Kofi from '@/pages/Kofi.vue'
+import Bot2Bot from '@/pages/Bot2Bot.vue'
 import LiveViewer from '@/pages/LiveViewer.vue'
 import { useAppStore } from '@/stores/app'
 
@@ -33,6 +34,7 @@ const router = createRouter({
       ],
     },
     { path: '/kofi', name: 'kofi', component: Kofi },
+    { path: '/bot2bot', name: 'bot2bot', component: Bot2Bot },
     { path: '/settings', name: 'settings', component: Settings },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

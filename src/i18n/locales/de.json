@@ -20,6 +20,7 @@
     "dashboard": "Dashboard",
     "instances": "Instanzen",
     "kofi": "Ko-fi",
+    "bot2bot": "Bot2Bot",
     "settings": "Einstellungen",
     "logout": "Abmelden"
   },
@@ -222,6 +223,22 @@
     "kofiSaveError": "Ko-fi-Einstellungen konnten nicht gespeichert werden.",
     "kofiManageHint": "Richte den Webhook in deinem Ko-fi-Account unter „Webhooks verwalten“ ein.",
     "kofiManageOpen": "Ko-fi-Webhooks öffnen"
+  },
+  "bot2bot": {
+    "title": "Bot2Bot",
+    "subtitle": "Deine Bots schicken sich Alerts, Makro-Auslöser und Events über die Cloud.",
+    "bots": "Bots",
+    "botsEmpty": "Dir gehört noch keine verknüpfte StreamDing-Instanz.",
+    "needsTwo": "Dafür braucht es mindestens zwei Bots desselben Streamers. Bis dahin kann nichts gesendet werden.",
+    "recent": "Letzte Nachrichten",
+    "recentEmpty": "Noch keine Nachrichten zwischen deinen Bots.",
+    "kindAlert": "Alert",
+    "kindMacro": "Makro",
+    "kindEvent": "Event",
+    "delivered": "Zugestellt",
+    "notDelivered": "Nicht zugestellt",
+    "noReceivers": "Keine Empfänger",
+    "info": "Berechtigungen legst du im lokalen Admin-Panel des empfangenden Bots fest. „Zugestellt“ heißt, dass die Nachricht den Bot erreicht hat, nicht, dass er sie angenommen hat. Nachrichten an Offline-Bots werden nicht gespeichert."
   },
   "errors": {
     "backend": "Verbindung zum Remote-Admin-Backend konnte nicht hergestellt werden."

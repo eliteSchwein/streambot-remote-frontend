@@ -65,6 +65,63 @@ function parseWebcamStreams(value: unknown): WebcamStream[] {
   return streams
 }
 
+export type Bot2BotKind = 'alert' | 'macro' | 'event'
+export type Bot2BotPeer = { instance_id: string; name: string }
+export type Bot2BotReceiver = Bot2BotPeer & { delivered: boolean }
+
+/** One message between two bots of a streamer, sent by `notify_bot2bot_activity`. */
+export type Bot2BotEntry = {
+  id: string
+  streamer_id: string
+  /** RFC 3339 */
+  at: string
+  /** A `Bot2BotKind`; kinds of a newer backend are kept as their raw text. */
+  kind: string
+  name: string
+  from: Bot2BotPeer
+  receivers: Bot2BotReceiver[]
+}
+
+const bot2botEntriesPerStreamer = 50
+
+function parseBot2BotPeer(value: any): Bot2BotPeer | null {
+  const instanceId = typeof value?.instance_id === 'string' ? value.instance_id : ''
+  if (!instanceId) return null
+  return { instance_id: instanceId, name: typeof value.name === 'string' ? value.name : '' }
+}
+
+function parseBot2BotEntry(value: any): Bot2BotEntry | null {
+  const text = (key: string): string => (typeof value?.[key] === 'string' ? value[key] : '')
+  const id = text('id')
+  const streamerId = text('streamer_id')
+  const at = text('at')
+  const kind = text('kind')
+  const from = parseBot2BotPeer(value?.from)
+  // An unparsable date would make the date formatter throw while rendering.
+  if (!id || !streamerId || Number.isNaN(Date.parse(at)) || !kind || !from) return null
+
+  const receivers: Bot2BotReceiver[] = []
+  for (const item of Array.isArray(value.receivers) ? value.receivers : []) {
+    const peer = parseBot2BotPeer(item)
+    if (peer) receivers.push({ ...peer, delivered: item.delivered === true })
+  }
+  return { id, streamer_id: streamerId, at, kind, name: text('name'), from, receivers }
+}
+
+/** Drops repeated entries and limits each streamer; expects newest first. */
+function trimBot2BotEntries(entries: Bot2BotEntry[]): Bot2BotEntry[] {
+  const seen = new Set<string>()
+  const perStreamer = new Map<string, number>()
+  return entries.filter(entry => {
+    const key = JSON.stringify([entry.id, entry.from.instance_id])
+    const count = perStreamer.get(entry.streamer_id) ?? 0
+    if (seen.has(key) || count >= bot2botEntriesPerStreamer) return false
+    seen.add(key)
+    perStreamer.set(entry.streamer_id, count + 1)
+    return true
+  })
+}
+
 export type KofiSettings = {
   streamer_id: string
   webhook_url?: string
@@ -680,6 +737,8 @@ export const useAppStore = defineStore('app', {
     /** All cameras per instance id; missing until the first `notify_webcam_streams`. */
     webcamStreams: {} as Record<string, WebcamStream[]>,
     webcamServers: {} as Record<string, WebcamServer | null>,
+    /** Newest first; only sent to instance owners. */
+    bot2botActivity: [] as Bot2BotEntry[],
     registration: null as StreamDingRegistration | null,
     registrationNotice: null as 'completed' | 'expired' | 'failed' | null,
     userSocketConnected: false,
@@ -710,6 +769,7 @@ export const useAppStore = defineStore('app', {
           this.me = null
           this.instances = []
           this.dashboards = {}
+          this.bot2botActivity = []
           this.disconnectUserSocket()
           applyPreferredLocale()
           return
@@ -724,6 +784,7 @@ export const useAppStore = defineStore('app', {
         this.me = null
         this.instances = []
         this.dashboards = {}
+        this.bot2botActivity = []
         this.disconnectUserSocket()
         applyPreferredLocale()
       } finally {
@@ -1330,6 +1391,23 @@ export const useAppStore = defineStore('app', {
             return
           }
 
+          if (type === 'notify_bot2bot_activity') {
+            // `entries` (on connect) replaces the list, `entry` adds one message.
+            if (Array.isArray(payload?.entries)) {
+              this.bot2botActivity = trimBot2BotEntries(
+                payload.entries.map(parseBot2BotEntry).filter((entry: Bot2BotEntry | null) => entry !== null),
+              )
+              return
+            }
+            const entry = parseBot2BotEntry(payload?.entry)
+            if (!entry) return
+            const listed = this.bot2botActivity.some(
+              known => known.id === entry.id && known.from.instance_id === entry.from.instance_id,
+            )
+            if (!listed) this.bot2botActivity = trimBot2BotEntries([entry, ...this.bot2botActivity])
+            return
+          }
+
           if (type === 'notify_streamers_update') {
             this.streamers = asList<any>(payload, ['streamers', 'items', 'data'])
             return
@@ -1597,6 +1675,7 @@ export const useAppStore = defineStore('app', {
     clearRegistrationNotice() { this.registrationNotice = null },
     logout() {
       this.disconnectUserSocket()
+      this.bot2botActivity = []
       window.location.assign(backendUrl('/auth/logout'))
     },
   },

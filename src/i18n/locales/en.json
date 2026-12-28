@@ -20,6 +20,7 @@
     "dashboard": "Dashboard",
     "instances": "Instances",
     "kofi": "Ko-fi",
+    "bot2bot": "Bot2Bot",
     "settings": "Settings",
     "logout": "Log out"
   },
@@ -222,6 +223,22 @@
     "kofiSaveError": "Could not save Ko-fi settings.",
     "kofiManageHint": "Configure the webhook in your Ko-fi account under Manage Webhooks.",
     "kofiManageOpen": "Open Ko-fi webhooks"
+  },
+  "bot2bot": {
+    "title": "Bot2Bot",
+    "subtitle": "Your bots send each other alerts, macro triggers and events through the cloud.",
+    "bots": "Bots",
+    "botsEmpty": "You do not own a linked StreamDing instance yet.",
+    "needsTwo": "At least two bots of the same streamer are needed. Nothing can be sent until then.",
+    "recent": "Recent messages",
+    "recentEmpty": "No messages between your bots yet.",
+    "kindAlert": "Alert",
+    "kindMacro": "Macro",
+    "kindEvent": "Event",
+    "delivered": "Delivered",
+    "notDelivered": "Not delivered",
+    "noReceivers": "No receivers",
+    "info": "Permissions are set in the local admin panel of the receiving bot. “Delivered” means the message reached the bot, not that the bot accepted it. Messages to offline bots are not stored."
   },
   "errors": {
     "backend": "Could not connect to the remote admin backend."

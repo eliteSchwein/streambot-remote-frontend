@@ -36,6 +36,13 @@
         :title="t('nav.kofi')"
         value="kofi"
       />
+      <v-list-item
+        v-if="ownsInstance"
+        to="/bot2bot"
+        prepend-icon="mdi-robot-outline"
+        :title="t('nav.bot2bot')"
+        value="bot2bot"
+      />
     </v-list>
 
     <template #append>
@@ -62,7 +69,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
-import { useAppStore } from '@/stores/app'
+import { instanceIsOwner, useAppStore } from '@/stores/app'
 import { useI18n } from '@/i18n'
 import logo from '@/assets/logo.svg'
 
@@ -70,6 +77,10 @@ const store = useAppStore()
 const route = useRoute()
 const { mdAndUp } = useDisplay()
 const { t } = useI18n()
+
+const ownsInstance = computed(() =>
+  store.instances.some(instance => instanceIsOwner(instance, store.me))
+)
 
 const isInstanceDashboard = computed(() =>
   /^\/instances\/[^/]+(?:\/webcams)?\/?$/.test(route.path)
