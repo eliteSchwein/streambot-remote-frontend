@@ -4,7 +4,7 @@
       <v-card v-for="item in interfaces" :key="item.name" variant="tonal" rounded="lg">
         <v-card-text>
           <div class="d-flex align-center ga-2 mb-2">
-            <strong>{{ item.name }}</strong>
+            <strong>{{ item.data?.remote_bot ?? item.name }}</strong>
             <v-spacer />
             <span v-if="!isPerLink(item)">{{ Math.round(interfaceVolume(item) * 100) }}%</span>
             <v-btn :icon="interfaceMuted(item) ? 'mdi-volume-off' : 'mdi-volume-high'" :color="interfaceMuted(item) ? 'error' : undefined" variant="text" size="small" @click="setInterfaceMute(item, !interfaceMuted(item))" />
