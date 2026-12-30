@@ -172,10 +172,28 @@
     "channel_points": "Channel points",
     "rotating_scene": "Rotating scene",
     "audio": "Audio",
+    "microphones": "Microphones",
     "obs": "OBS",
     "yolobox": "Yolobox",
     "twitch_users": "Twitch users",
     "song_requests": "Song requests"
+  },
+  "microphones": {
+    "volume": "Volume",
+    "mute": "Mute {name}",
+    "unmute": "Unmute {name}",
+    "noiseReduction": "Noise reduction",
+    "off": "off",
+    "tuning": "Fine-tuning",
+    "noise_strength": "Noise reduction strength",
+    "low_cut": "Low cut",
+    "gate": "Noise gate",
+    "compressor": "Compressor",
+    "bass": "Bass",
+    "treble": "Treble",
+    "missing": "not connected",
+    "restartHint": "Switching the noise reduction briefly interrupts the stream.",
+    "empty": "No microphone released yet. The streamer allows it per microphone in the local admin panel, under Device streaming."
   },
   "pairing": {
     "title": "Pair StreamDing",

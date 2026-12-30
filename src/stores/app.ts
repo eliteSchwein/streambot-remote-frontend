@@ -6,7 +6,7 @@ import type { StartupStatus } from '@/utils/bootup'
 export type RemoteInstance = Record<string, any> & { id: string | number; startup?: StartupStatus | null }
 export type DashboardSectionName =
   | 'music' | 'giveaway' | 'interactions' | 'auto_macros' | 'macros'
-  | 'channel_points' | 'rotating_scene' | 'audio' | 'obs' | 'yolobox' | 'twitch_users' | 'song_requests'
+  | 'channel_points' | 'rotating_scene' | 'audio' | 'microphones' | 'obs' | 'yolobox' | 'twitch_users' | 'song_requests'
   | 'startup' | 'bootup'
 export type DashboardCardConfig = { macros?: string[]; obs_connection?: string }
 export type DashboardLayoutItem = {
@@ -132,7 +132,7 @@ export type KofiSettings = {
 
 export const dashboardSections: DashboardSectionName[] = [
   'music', 'giveaway', 'interactions', 'auto_macros', 'macros',
-  'channel_points', 'rotating_scene', 'audio', 'obs', 'yolobox', 'twitch_users', 'song_requests',
+  'channel_points', 'rotating_scene', 'audio', 'microphones', 'obs', 'yolobox', 'twitch_users', 'song_requests',
 ]
 
 export function instanceKey(instance: any): string {
@@ -424,6 +424,7 @@ const dashboardMethodSectionMap: Record<string, DashboardSectionName> = {
   notify_rotating_scene_update: 'rotating_scene',
   notify_audio_update: 'audio',
   notify_audio_outputs_update: 'audio',
+  notify_microphones_update: 'microphones',
   notify_obs_update: 'obs',
   notify_yolobox_update: 'yolobox',
   notify_twitch_user_list: 'twitch_users',

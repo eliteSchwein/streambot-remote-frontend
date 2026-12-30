@@ -204,6 +204,10 @@
                   />
                 </template>
 
+                <template v-else-if="section.key === 'microphones'">
+                  <MicrophonesCard :microphones="sectionData('microphones')?.items ?? []" @method="(method,params)=>nativeMethod(method,params,'microphones')" />
+                </template>
+
                 <template v-else-if="section.key === 'yolobox'">
                   <YoloboxCard :yolobox="yolobox" @command="(method,params)=>command(method,params,'yolobox')" />
                 </template>
@@ -339,6 +343,7 @@ import MacrosCard from '@/components/dashboard/MacrosCard.vue'
 import ChannelPointsCard from '@/components/dashboard/ChannelPointsCard.vue'
 import RotatingSceneCard from '@/components/dashboard/RotatingSceneCard.vue'
 import AudioCard from '@/components/dashboard/AudioCard.vue'
+import MicrophonesCard from '@/components/dashboard/MicrophonesCard.vue'
 import YoloboxCard from '@/components/dashboard/YoloboxCard.vue'
 import TwitchUsersCard from '@/components/dashboard/TwitchUsersCard.vue'
 import SongRequestsCard from '@/components/dashboard/SongRequestsCard.vue'
@@ -356,7 +361,7 @@ type InstanceTab = 'dashboard' | 'webcams'
 const activeTab = computed<InstanceTab>(() => route.meta.instanceTab === 'webcams' ? 'webcams' : 'dashboard')
 const liveWebcamCount = computed(() => (store.webcamStreams[id.value] ?? []).filter(stream => stream.active).length)
 const dashboard = computed<any>(() => store.dashboards[id.value] ?? {})
-const sectionIcons = {music:'mdi-music',giveaway:'mdi-gift-outline',interactions:'mdi-timer-sand',auto_macros:'mdi-robot-outline',macros:'mdi-gesture-tap-button',channel_points:'mdi-star-circle-outline',rotating_scene:'mdi-camera-switch-outline',audio:'mdi-volume-high',obs:'mdi-video-outline',yolobox:'mdi-monitor-eye',twitch_users:'mdi-twitch',song_requests:'mdi-playlist-music'} as Record<DashboardSectionName,string>
+const sectionIcons = {music:'mdi-music',giveaway:'mdi-gift-outline',interactions:'mdi-timer-sand',auto_macros:'mdi-robot-outline',macros:'mdi-gesture-tap-button',channel_points:'mdi-star-circle-outline',rotating_scene:'mdi-camera-switch-outline',audio:'mdi-volume-high',microphones:'mdi-microphone',obs:'mdi-video-outline',yolobox:'mdi-monitor-eye',twitch_users:'mdi-twitch',song_requests:'mdi-playlist-music'} as Record<DashboardSectionName,string>
 type DashboardCard = {
   id: string
   key: DashboardSectionName

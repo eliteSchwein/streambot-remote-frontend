@@ -172,10 +172,28 @@
     "channel_points": "Kanalpunkte",
     "rotating_scene": "Rotierende Szene",
     "audio": "Audio",
+    "microphones": "Mikrofone",
     "obs": "OBS",
     "yolobox": "Yolobox",
     "twitch_users": "Twitch-Nutzer",
     "song_requests": "Songrequests"
+  },
+  "microphones": {
+    "volume": "Lautstärke",
+    "mute": "{name} stummschalten",
+    "unmute": "Stummschaltung von {name} aufheben",
+    "noiseReduction": "Rauschunterdrückung",
+    "off": "aus",
+    "tuning": "Feinabstimmung",
+    "noise_strength": "Stärke der Rauschunterdrückung",
+    "low_cut": "Tiefen abschneiden",
+    "gate": "Noise Gate",
+    "compressor": "Kompressor",
+    "bass": "Bass",
+    "treble": "Höhen",
+    "missing": "nicht angeschlossen",
+    "restartHint": "Die Rauschunterdrückung umzuschalten unterbricht den Stream kurz.",
+    "empty": "Noch kein Mikrofon freigegeben. Der Streamer erlaubt das pro Mikrofon im lokalen Admin-Panel unter „Geräte-Streaming“."
   },
   "pairing": {
     "title": "StreamDing koppeln",
